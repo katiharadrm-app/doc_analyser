@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetVision — Google Sheets KPI Dashboard</title>
+    <meta name="description" content="Transform your Google Sheets data into beautiful, interactive KPI dashboards instantly.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    
+    <!-- PapaParse for CSV -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <!-- Ambient Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+        <div class="ambient-orb ambient-orb-3"></div>
+    </div>
+
+    <!-- Header / Navbar -->
+    <header class="header" id="main-header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i data-lucide="bar-chart-3"></i>
+                </div>
+                <span class="logo-text">SheetVision</span>
+            </div>
+            <nav class="header-nav">
+                <span class="header-badge" id="status-badge">
+                    <span class="status-dot"></span>
+                    Ready
+                </span>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero / Input Section -->
+    <section class="hero-section" id="hero-section">
+        <div class="hero-content">
+            <div class="hero-tag">
+                <i data-lucide="sparkles"></i>
+                <span>Instant Analytics</span>
+            </div>
+            <h1 class="hero-title">
+                Transform your <span class="gradient-text">Google Sheet</span><br>
+                into a live dashboard
+            </h1>
+            <p class="hero-subtitle">
+                Paste your Google Sheet link below. We'll parse your data and generate<br>
+                beautiful, interactive KPI charts for every column — instantly.
+            </p>
+            
+            <div class="input-group" id="sheet-input-group">
+                <div class="input-wrapper">
+                    <i data-lucide="link" class="input-icon"></i>
+                    <input 
+                        type="url" 
+                        id="sheet-url-input" 
+                        placeholder="Paste your Google Sheet link here..."
+                        autocomplete="off"
+                        value="https://docs.google.com/spreadsheets/d/1ucGgvWcM-4YczJhnKT6czG9sJcxVU2-tBaaqeeNdT1c/edit?usp=sharing"
+                    >
+                    <button class="btn-generate" id="btn-generate" onclick="handleGenerate()">
+                        <i data-lucide="arrow-right"></i>
+                        <span>Generate</span>
+                    </button>
+                </div>
+                <p class="input-hint">
+                    <i data-lucide="info"></i>
+                    Make sure the sheet is publicly shared (Anyone with the link can view)
+                </p>
+            </div>
+            
+            <!-- Loading State -->
+            <div class="loader-container hidden" id="loader-container">
+                <div class="loader-spinner"></div>
+                <p class="loader-text">Fetching and analyzing your data...</p>
+            </div>
+
+            <!-- Error State -->
+            <div class="error-container hidden" id="error-container">
+                <div class="error-icon">
+                    <i data-lucide="alert-triangle"></i>
+                </div>
+                <p class="error-text" id="error-text">Something went wrong.</p>
+                <button class="btn-retry" onclick="resetDashboard()">
+                    <i data-lucide="refresh-cw"></i>
+                    Try Again
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section class="dashboard-section hidden" id="dashboard-section">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div class="dashboard-header-left">
+                <h2 class="dashboard-title" id="dashboard-title">
+                    <i data-lucide="layout-dashboard"></i>
+                    Dashboard
+                </h2>
+                <p class="dashboard-subtitle" id="dashboard-subtitle">Analyzing your data</p>
+            </div>
+            <div class="dashboard-header-right">
+                <button class="btn-icon" id="btn-back" onclick="resetDashboard()" title="Load new sheet">
+                    <i data-lucide="arrow-left"></i>
+                    <span>New Sheet</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="kpi-cards" id="kpi-cards">
+            <!-- Dynamically generated -->
+        </div>
+
+        <!-- Advanced Charts Grid -->
+        <!-- Top Comparison Charts -->
+        <div class="advanced-charts-grid" id="charts-grid-top">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div class="chart-card-title"><i data-lucide="bar-chart-2"></i> Comparison (Bar)</div>
+                </div>
+                <div class="chart-container"><canvas id="chart-bar"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div class="chart-card-title"><i data-lucide="pie-chart"></i> Distribution (Pie)</div>
+                </div>
+                <div class="chart-container"><canvas id="chart-pie"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div class="chart-card-title"><i data-lucide="circle"></i> Breakdown (Donut)</div>
+                </div>
+                <div class="chart-container"><canvas id="chart-donut"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Individual Index Charts Section -->
+        <!-- View Controls -->
+        <div class="view-controls" style="margin-bottom: 32px; display: flex; align-items: center; justify-content: space-between; background: white; padding: 20px 32px; border-radius: 20px; border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); gap: 24px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px; color: var(--text-primary); font-weight: 700; min-width: 200px;">
+                <i data-lucide="calendar-range" style="color: var(--primary-color);"></i>
+                Dashboard Timeline Filter
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 24px; flex-grow: 1; justify-content: flex-end;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">From:</label>
+                    <select id="date-from-select" onchange="updateDateRange()" style="padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border-color); background: #f8fafc; font-size: 13px; font-weight: 600; outline: none; cursor: pointer;"></select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">To:</label>
+                    <select id="date-to-select" onchange="updateDateRange()" style="padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border-color); background: #f8fafc; font-size: 13px; font-weight: 600; outline: none; cursor: pointer;"></select>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title" id="trends-title" style="margin: 40px 0 20px; font-size: 20px; color: var(--text-primary); display: none;">
+            <i data-lucide="trending-up" style="margin-right: 8px;"></i> Individual Index Trends
+        </h2>
+        <div class="advanced-charts-grid" id="individual-charts-grid">
+            <!-- Dynamically generated Line Charts -->
+        </div>
+
+        <!-- Data Table Preview -->
+        <div class="data-table-section">
+            <div class="section-header">
+                <h3>
+                    <i data-lucide="table-2"></i>
+                    Data Preview
+                </h3>
+                <span class="row-count" id="row-count">0 rows</span>
+            </div>
+            <div class="table-wrapper" id="table-wrapper">
+                <table class="data-table" id="data-table">
+                    <!-- Dynamically generated -->
+                </table>
+            </div>
+        </div>
+        <!-- AI Insights & Forecasting -->
+        <div class="ai-section" id="ai-section" style="margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--border-color); display: none;">
+            <div class="section-header">
+                <h3>
+                    <i data-lucide="sparkles" style="color: #8b5cf6;"></i>
+                    AI Intelligence & Forecasting
+                </h3>
+            </div>
+            
+            <div class="ai-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 24px;">
+                <!-- Performance Insights -->
+                <div class="ai-card" style="background: white; padding: 32px; border-radius: 20px; border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; color: #8b5cf6; font-weight: 700; font-size: 18px;">
+                        <i data-lucide="brain"></i> Performance Insights
+                    </div>
+                    <div id="ai-insights-content" style="line-height: 1.8; color: var(--text-secondary); font-size: 15px;">
+                        Analyzing your business intelligence metrics...
+                    </div>
+                </div>
+
+                <!-- Predictive Forecast -->
+                <div class="ai-card" style="background: white; padding: 32px; border-radius: 20px; border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; color: #3b82f6; font-weight: 700; font-size: 18px;">
+                        <i data-lucide="trending-up"></i> AI Future Forecast
+                    </div>
+                    <div id="ai-forecast-content" style="line-height: 1.8; color: var(--text-secondary); font-size: 15px;">
+                        Calculating predictive growth models...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer" id="main-footer">
+        <p>Built with <i data-lucide="heart" style="width:14px;height:14px;display:inline;color:#e74c3c;fill:#e74c3c;vertical-align:middle;"></i> using Chart.js &amp; PapaParse</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
