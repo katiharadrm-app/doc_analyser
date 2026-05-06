@@ -27,7 +27,17 @@ body {
     display: flex;
     flex-direction: column;
     padding: 24px 0;
-    z-index: 20;
+    z-index: 30;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.hidden {
+    transform: translateX(-100%);
 }
 
 .logo {
@@ -114,6 +124,30 @@ body {
     flex-direction: column;
     background: #020617;
     position: relative;
+    margin-left: 280px;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.content-area.expanded {
+    margin-left: 0;
+}
+
+/* Menu Button */
+.menu-btn {
+    background: transparent;
+    border: none;
+    color: #f8fafc;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.menu-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
 }
 
 /* Top Navigation Bar */
